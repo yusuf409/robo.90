@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>robo.90</title>
+<meta name="claude:search" content="robo.90, soru sorulan Türkçe bir yapay zekâ sohbet uygulaması. Kullanıcı sorusunu yazar, cevap akarak görünür. Deniz mavisi ve güneş sarısı sade bir tasarımı var.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f7;--kart:#fff;--yazi:#12343b;--ana:#0f6e78;--gunes:#ffc53d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d2227;--kart:#17353c;--yazi:#e6f4f5;--ana:#3fb7c2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d2227;--kart:#17353c;--yazi:#e6f4f5;--ana:#3fb7c2;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--yazi);font:16px/1.55 Nunito,system-ui,sans-serif}
+main{max-width:40rem;height:100%;margin:auto;padding:1rem;display:flex;flex-direction:column;gap:.75rem}
+h1{font:700 2rem 'Baloo 2',system-ui,sans-serif;margin:0;color:var(--ana)}
+h1::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.3em;background:var(--gunes);clip-path:polygon(50% 0,65% 50%,50% 100%,35% 50%);transform:rotate(45deg) scale(1.5)}
+#akis{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.6rem}
+.m{padding:.65rem .9rem;border-radius:1.1rem;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--kart);align-self:flex-start;border-bottom-left-radius:.25rem}
+.ben{align-self:flex-end;background:var(--gunes);color:#12343b;border-radius:1.1rem 1.1rem .25rem}
+#alt{display:flex;gap:.5rem}
+input{flex:1;min-width:0;font:inherit;padding:.7rem 1rem;border:2px solid var(--ana);border-radius:2rem;background:var(--kart);color:var(--yazi)}
+button{font:700 1rem Nunito,system-ui,sans-serif;border:0;border-radius:2rem;padding:0 1.2rem;background:var(--ana);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main>
+<h1>robo.90</h1>
+<div id="akis" aria-live="polite"><div class="m">Merhaba! Ben robo.90. Aklına takılan bir şeyi sor.</div></div>
+<form id="alt">
+<input id="soru" placeholder="Sorunu yaz" aria-label="Sorun" autocomplete="off">
+<button id="gonder">Sor</button>
+</form>
+</main>
+<script>
+// Yapay zekânın karakteri: burayı değiştirerek davranışını ayarlayabilirsin.
+const KARAKTER = "Senin adın robo.90. Türkçe konuşan, samimi ve sabırlı bir yardımcısın. Soruları doğru, kısa ve anlaşılır cevapla. Emin değilsen bunu açıkça söyle. Her yaşa uygun konuş. Düz metin yaz.";
+const akis=document.getElementById("akis"), soru=document.getElementById("soru"), dugme=document.getElementById("gonder");
+const gecmis=[];
+const hazir=window.claude?claude.use("sample"):Promise.resolve(null);
+function ekle(metin,sinif){const d=document.createElement("div");d.className="m "+sinif;d.textContent=metin;akis.appendChild(d);akis.scrollTop=akis.scrollHeight;return d}
+document.getElementById("alt").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const s=soru.value.trim();
+  if(!s||dugme.disabled)return;
+  soru.value="";dugme.disabled=true;
+  ekle(s,"ben");
+  const kutu=ekle("Düşünüyorum…","");
+  try{
+    const sample=await hazir;
+    if(!sample){kutu.textContent="Bu görünümde cevap veremiyorum. Sayfayı Claude içinde açıp tekrar dene.";return}
+    const mesajlar=[{role:"user",content:KARAKTER},{role:"assistant",content:"Tamam."},...gecmis.slice(-12),{role:"user",content:s}];
+    const r=await sample(mesajlar,{cache:false,onText:({text})=>{kutu.textContent=text;akis.scrollTop=akis.scrollHeight}});
+    kutu.textContent=r.text;
+    gecmis.push({role:"user",content:s},{role:"assistant",content:r.text});
+  }catch(h){
+    kutu.textContent=h.code==="rate_limited"?"Çok hızlı gittik. Biraz bekleyip tekrar sor.":"Cevap alınamadı. İzin penceresi çıktıysa onaylayıp tekrar sor.";
+  }finally{dugme.disabled=false;soru.focus()}
+});
+</script>
+</body>
+</html>
